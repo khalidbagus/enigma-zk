@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Scene: Typecheck + Mesh Contract",
+      "trigger": "PostFileSave",
+      "description": "On save of any src/scene/ file, runs `npm run verify:scene` (node .kiro/hooks/scripts/verify-scene.mjs): `npx tsc --noEmit -p tsconfig.app.json` (the root tsconfig is solution-style) plus a Vite SSR evaluation of src/scene/meshContract.ts that verifies REQUIRED_MESH_NAMES equals the 83 baseline node names (Chassis_Wood, Chassis_TopPlate, Rotor_0..2, Key_A..Z, Lamp_A..Z, Socket_A..Z) shared by all four GLBs. The ENIGMA II (126), Q (160), and Infinity (254) contracts are covered by their Vitest suites via `npm test`.",
+      "matcher": "src[\\\\/]scene[\\\\/].+\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/verify-scene.mjs",
+        "timeout": 180
+      }
+    }
+  ]
+}

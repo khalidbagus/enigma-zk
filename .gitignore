@@ -1,0 +1,26 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Local Environment & Logs
+.env
+.env.*
+!.env.example
+*.local
+*.log
+npm-debug.log*
+
+# Editor & OS Artifacts
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Heavy Local Blender Production Sources (~157 MB)
+# Compiled runtime GLBs live in public/models/; showcase renders live in docs/renders/.
+assets-src/
+*.blend1
+*.blend2

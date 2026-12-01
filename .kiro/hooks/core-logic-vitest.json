@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Core Logic: Run Vitest",
+      "trigger": "PostFileSave",
+      "description": "Runs the full Vitest suite once (npm test: vitest run --pool=threads --no-file-parallelism, no watch mode) whenever a TypeScript file in src/crypto/, src/enigma/, src/quantum/, src/pqc/, or src/store/ is saved. Guards the Enigma engine vectors, the #v1. ZK wire format, ENIGMA II AES-GCM, the BB84 engine and QKD bridge, the ML-KEM / ML-DSA envelope and toy playground, and the four Zustand stores.",
+      "matcher": "src[\\\\/](crypto|enigma|quantum|pqc|store)[\\\\/].+\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm test",
+        "timeout": 240
+      }
+    }
+  ]
+}
