@@ -7,6 +7,21 @@
 
 **Live Demo:** https://enigma-zk-2026.web.app | **Repository:** https://github.com/khalidbagus/enigma-zk
 
+## Illustrated User Guide
+
+With Classic ZK’s default settings, press `A` five times and watch `BDZGO` appear in the cipher stream. Then try the other machines and see their readouts change as you send, verify, and tamper with sample messages.
+
+**[Start the five-minute tour →](docs/guide/index.md)**
+
+| [Send a message through the AES Bridge](docs/guide/enigma-q.md#establish-a-key-and-send-a-message) | [Move the query point in ENIGMA ∞](docs/guide/enigma-infinity.md#explore-math-lab) |
+| :---: | :---: |
+| [![ENIGMA Q in the browser with its glowing Bloch sphere, AES Bridge, and protocol telemetry](docs/guide/images/enigma-q-walkthrough.jpg)](docs/guide/enigma-q.md#establish-a-key-and-send-a-message) | [![ENIGMA Infinity in the browser with its 3D lattice, Math Lab controls, and Inspector](docs/guide/images/enigma-infinity-math.jpg)](docs/guide/enigma-infinity.md#explore-math-lab) |
+
+- Reproduce rotor double-stepping and unlock a sample `#v1.` link. [Classic ENIGMA ZK walkthrough](docs/guide/classic-zk.md)
+- Flip a byte in a copy of an authentication tag, watch AES-GCM reject it, and compare rounds 13 and 14. [ENIGMA II walkthrough](docs/guide/enigma-ii.md)
+- Switch on Eve and watch for a rising error rate and key rejection in the Inspector. [ENIGMA Q walkthrough](docs/guide/enigma-q.md)
+- Verify a signed envelope, tamper with its signature, then explore the 75-point lattice and patchbay. [ENIGMA ∞ walkthrough](docs/guide/enigma-infinity.md)
+
 ---
 
 ## The Resurrection Story
@@ -117,7 +132,7 @@ npm run preview        # Preview dist/ locally
 
 ```text
 ├── .kiro/                 # Kiro specs, steering docs, and verification hooks
-├── docs/                  # Specifications, architecture docs, acceptance reports, showcase renders
+├── docs/                  # Illustrated user guide, specifications, reports, and showcase renders
 ├── public/
 │   ├── draco/             # Local Draco WASM decoders (zero CDN dependency)
 │   └── models/            # 4 Draco-compressed runtime GLB models (~4.0 MB total)
