@@ -226,10 +226,13 @@ function clonePrimaryStandardMaterial(
 
 interface QuantumRigProps {
   position?: [number, number, number];
+  onReady?: () => void;
 }
 
-export function QuantumRig({ position = [0, 0, 0] }: QuantumRigProps) {
+export function QuantumRig({ position = [0, 0, 0], onReady }: QuantumRigProps) {
   const machineGroupRef = useRef<THREE.Group>(null);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const [machineRoot, setMachineRoot] = useState<THREE.Object3D | null>(null);
   const [hovered, setHovered] = useState(false);
   const hoveredTargetRef = useRef<QuantumInteractionTarget | null>(null);
@@ -239,6 +242,7 @@ export function QuantumRig({ position = [0, 0, 0] }: QuantumRigProps) {
     if (machineGroupRef.current) {
       setMachineRoot(machineGroupRef.current);
     }
+    onReadyRef.current?.();
   }, []);
 
   const setActiveMachine = useEnigmaStore((s) => s.setActiveMachine);

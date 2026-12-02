@@ -194,10 +194,13 @@ function drawAuthTagCanvas(
 
 export interface EnigmaIIRigProps {
   position?: [number, number, number];
+  onReady?: () => void;
 }
 
-export function EnigmaIIRig({ position = [0.21, 0, 0] }: EnigmaIIRigProps) {
+export function EnigmaIIRig({ position = [0.21, 0, 0], onReady }: EnigmaIIRigProps) {
   const machineGroupRef = useRef<THREE.Group>(null);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const lampLightRef = useRef<PointLightType>(null);
   const hoveredTargetRef = useRef<EnigmaIITarget | null>(null);
   const hoveredSocketRef = useRef<Letter | null>(null);
@@ -500,6 +503,7 @@ export function EnigmaIIRig({ position = [0.21, 0, 0] }: EnigmaIIRigProps) {
     if (machineGroupRef.current) {
       setMachineRoot(machineGroupRef.current);
     }
+    onReadyRef.current?.();
   }, []);
 
   useFrame(({ clock }, delta) => {

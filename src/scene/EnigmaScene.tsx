@@ -1,7 +1,7 @@
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
-import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { SceneLoadingOverlay } from '../components/SceneLoadingOverlay';
@@ -227,10 +227,60 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, CanvasError
   }
 }
 
+function FirstFrameGate({ active, onPainted }: { active: boolean; onPainted: () => void }) {
+  const framesRef = useRef(0);
+  const firedRef = useRef(false);
+  const onPaintedRef = useRef(onPainted);
+  onPaintedRef.current = onPainted;
+
+  useFrame(() => {
+    if (!active || firedRef.current) return;
+    framesRef.current += 1;
+    if (framesRef.current >= 2) {
+      firedRef.current = true;
+      onPaintedRef.current();
+    }
+  });
+
+  return null;
+}
+
 export function EnigmaScene() {
   const initial = getCameraPose('classic', 'classic');
   const [contextLost, setContextLost] = useState(false);
   const [glElement, setGlElement] = useState<HTMLCanvasElement | null>(null);
+  const [readyMachines, setReadyMachines] = useState<Record<MachineId, boolean>>({
+    classic: false,
+    enigma_ii: false,
+    enigma_q: false,
+    enigma_infinity: false,
+  });
+  const [classicGraceElapsed, setClassicGraceElapsed] = useState(false);
+  const [scenePainted, setScenePainted] = useState(false);
+
+  const markMachineReady = useCallback((id: MachineId) => {
+    setReadyMachines((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
+
+  const onClassicReady = useCallback(() => markMachineReady('classic'), [markMachineReady]);
+  const onIIReady = useCallback(() => markMachineReady('enigma_ii'), [markMachineReady]);
+  const onQReady = useCallback(() => markMachineReady('enigma_q'), [markMachineReady]);
+  const onInfReady = useCallback(() => markMachineReady('enigma_infinity'), [markMachineReady]);
+  const onPainted = useCallback(() => setScenePainted(true), []);
+
+  const allReady =
+    readyMachines.classic &&
+    readyMachines.enigma_ii &&
+    readyMachines.enigma_q &&
+    readyMachines.enigma_infinity;
+
+  useEffect(() => {
+    if (!readyMachines.classic || allReady) return;
+    const timer = setTimeout(() => setClassicGraceElapsed(true), 1200);
+    return () => clearTimeout(timer);
+  }, [readyMachines.classic, allReady]);
+
+  const canPaint = readyMachines.classic && (allReady || classicGraceElapsed);
 
   useEffect(() => {
     if (!glElement) return;
@@ -342,18 +392,19 @@ export function EnigmaScene() {
 
         {/* Side-by-side four-generation staging: Classic ZK (-0.68), ENIGMA II (-0.30), ENIGMA Q (+0.15), ENIGMA ∞ (+0.67) */}
         <Suspense fallback={null}>
-          <EnigmaRig position={[CLASSIC_X, 0, 0]} />
+          <EnigmaRig position={[CLASSIC_X, 0, 0]} onReady={onClassicReady} />
         </Suspense>
         <Suspense fallback={null}>
-          <EnigmaIIRig position={[ENIGMA_II_X, 0, 0]} />
+          <EnigmaIIRig position={[ENIGMA_II_X, 0, 0]} onReady={onIIReady} />
         </Suspense>
         <Suspense fallback={null}>
-          <QuantumRig position={[ENIGMA_Q_X, 0, 0]} />
+          <QuantumRig position={[ENIGMA_Q_X, 0, 0]} onReady={onQReady} />
         </Suspense>
         <Suspense fallback={null}>
-          <InfinityRig position={[ENIGMA_INFINITY_X, 0, 0]} />
+          <InfinityRig position={[ENIGMA_INFINITY_X, 0, 0]} onReady={onInfReady} />
         </Suspense>
         <CameraRig />
+        <FirstFrameGate active={canPaint} onPainted={onPainted} />
 
         <EffectComposer multisampling={0} enableNormalPass={false}>
           <Bloom
@@ -365,7 +416,7 @@ export function EnigmaScene() {
       </Canvas>
       </CanvasErrorBoundary>
 
-      <SceneLoadingOverlay />
+      <SceneLoadingOverlay readyMachines={readyMachines} scenePainted={scenePainted} />
 
       {contextLost ? (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#090A0D]/80 px-4 backdrop-blur-sm">

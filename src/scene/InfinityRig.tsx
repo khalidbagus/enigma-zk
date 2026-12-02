@@ -258,8 +258,16 @@ function cloneMaterialSlot(
   return found;
 }
 
-export function InfinityRig({ position = [0, 0, 0] }: { position?: [number, number, number] }) {
+export function InfinityRig({
+  position = [0, 0, 0],
+  onReady,
+}: {
+  position?: [number, number, number];
+  onReady?: () => void;
+}) {
   const machineGroupRef = useRef<THREE.Group>(null);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const [machineRoot, setMachineRoot] = useState<THREE.Object3D | null>(null);
   const [hovered, setHovered] = useState(false);
   const hoveredTargetRef = useRef<InfinityInteractionTarget | null>(null);
@@ -272,6 +280,7 @@ export function InfinityRig({ position = [0, 0, 0] }: { position?: [number, numb
 
   const syncMachineRoot = useCallback(() => {
     if (machineGroupRef.current) setMachineRoot(machineGroupRef.current);
+    onReadyRef.current?.();
   }, []);
 
   const setActiveMachine = useEnigmaStore((s) => s.setActiveMachine);

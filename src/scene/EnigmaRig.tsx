@@ -121,10 +121,13 @@ function findNamedTarget(obj: THREE.Object3D | null): string | null {
 
 export interface EnigmaRigProps {
   position?: [number, number, number];
+  onReady?: () => void;
 }
 
-export function EnigmaRig({ position = [0, 0, 0] }: EnigmaRigProps) {
+export function EnigmaRig({ position = [0, 0, 0], onReady }: EnigmaRigProps) {
   const machineGroupRef = useRef<THREE.Group>(null);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const lampLightRef = useRef<THREE.PointLight>(null);
   const hoveredTargetRef = useRef<string | null>(null);
   const hoveredSocketRef = useRef<Letter | null>(null);
@@ -298,6 +301,7 @@ export function EnigmaRig({ position = [0, 0, 0] }: EnigmaRigProps) {
     if (machineGroupRef.current) {
       setMachineRoot(machineGroupRef.current);
     }
+    onReadyRef.current?.();
   }, []);
 
   useEffect(() => {
