@@ -1,9 +1,10 @@
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
-import { useEffect, useRef } from 'react';
+import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { SceneLoadingOverlay } from '../components/SceneLoadingOverlay';
 import { type CameraPreset, type MachineId, useEnigmaStore } from '../store/useEnigmaStore';
 import { EnigmaIIRig } from './EnigmaIIRig';
 import { EnigmaRig } from './EnigmaRig';
@@ -52,8 +53,8 @@ function getCameraPose(
       };
     case 'qHero':
       return {
-        pos: [ENIGMA_Q_X - 0.14, 0.34, 0.44],
-        target: [ENIGMA_Q_X, 0.05, -0.04],
+        pos: [ENIGMA_Q_X - 0.16, 0.40, 0.54],
+        target: [ENIGMA_Q_X, 0.08, -0.05],
       };
     case 'qGantry':
       return {
@@ -140,7 +141,7 @@ function CameraRig() {
   const activeMachine = useEnigmaStore((s) => s.activeMachine);
   const orbitControlsEnabled = useEnigmaStore((s) => s.orbitControlsEnabled);
 
-  const initialPose = getCameraPose('overview', 'classic');
+  const initialPose = getCameraPose('classic', 'classic');
   const isTransitioningRef = useRef(false);
   const desiredPosRef = useRef(new THREE.Vector3(...initialPose.pos));
   const desiredTargetRef = useRef(new THREE.Vector3(...initialPose.target));
@@ -185,17 +186,81 @@ function CameraRig() {
   );
 }
 
+interface CanvasErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class CanvasErrorBoundary extends Component<{ children: ReactNode }, CanvasErrorBoundaryState> {
+  state: CanvasErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: unknown): CanvasErrorBoundaryState {
+    return {
+      hasError: true,
+      message: error instanceof Error ? error.message : 'Unable to initialize WebGL2 3D viewport.',
+    };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex h-full w-full items-center justify-center p-6">
+          <div className="instrument-chassis instrument-chassis-rule max-w-sm space-y-2.5 p-4 text-xs">
+            <h2 className="font-semibold tracking-[0.06em] text-[var(--ink-primary)] uppercase">
+              3D WebGL Viewport Unavailable
+            </h2>
+            <p className="text-[var(--ink-secondary)]">
+              {this.state.message} Ensure hardware acceleration and WebGL2 are enabled in your browser.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-[4px] border border-[var(--era-accent)] bg-[var(--era-accent)] px-3 py-1.5 text-xs font-semibold text-[#090A0D]"
+            >
+              Reload Workstation
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function EnigmaScene() {
-  const initial = getCameraPose('overview', 'classic');
+  const initial = getCameraPose('classic', 'classic');
+  const [contextLost, setContextLost] = useState(false);
+  const [glElement, setGlElement] = useState<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!glElement) return;
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setContextLost(true);
+    };
+    const handleContextRestored = () => {
+      setContextLost(false);
+    };
+
+    glElement.addEventListener('webglcontextlost', handleContextLost);
+    glElement.addEventListener('webglcontextrestored', handleContextRestored);
+    return () => {
+      glElement.removeEventListener('webglcontextlost', handleContextLost);
+      glElement.removeEventListener('webglcontextrestored', handleContextRestored);
+    };
+  }, [glElement]);
 
   return (
     <div className="absolute inset-0 h-full w-full bg-[radial-gradient(circle_at_50%_38%,#292524_0%,#0c0c0f_72%)]">
-      <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        camera={{ position: initial.pos, fov: 38, near: 0.02, far: 10 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.28 }}
-      >
+      <CanvasErrorBoundary>
+        <Canvas
+          shadows
+          dpr={[1, 1.5]}
+          camera={{ position: initial.pos, fov: 38, near: 0.02, far: 10 }}
+          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.28 }}
+          onCreated={({ gl }) => setGlElement(gl.domElement)}
+        >
         <color attach="background" args={['#0c0c0f']} />
         <fog attach="fog" args={['#0c0c0f', 3.0, 7.0]} />
 
@@ -276,10 +341,18 @@ export function EnigmaScene() {
         />
 
         {/* Side-by-side four-generation staging: Classic ZK (-0.68), ENIGMA II (-0.30), ENIGMA Q (+0.15), ENIGMA ∞ (+0.67) */}
-        <EnigmaRig position={[CLASSIC_X, 0, 0]} />
-        <EnigmaIIRig position={[ENIGMA_II_X, 0, 0]} />
-        <QuantumRig position={[ENIGMA_Q_X, 0, 0]} />
-        <InfinityRig position={[ENIGMA_INFINITY_X, 0, 0]} />
+        <Suspense fallback={null}>
+          <EnigmaRig position={[CLASSIC_X, 0, 0]} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <EnigmaIIRig position={[ENIGMA_II_X, 0, 0]} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <QuantumRig position={[ENIGMA_Q_X, 0, 0]} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <InfinityRig position={[ENIGMA_INFINITY_X, 0, 0]} />
+        </Suspense>
         <CameraRig />
 
         <EffectComposer multisampling={0} enableNormalPass={false}>
@@ -290,6 +363,29 @@ export function EnigmaScene() {
           />
         </EffectComposer>
       </Canvas>
+      </CanvasErrorBoundary>
+
+      <SceneLoadingOverlay />
+
+      {contextLost ? (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#090A0D]/80 px-4 backdrop-blur-sm">
+          <div className="instrument-chassis instrument-chassis-rule max-w-sm space-y-2.5 p-4 text-xs">
+            <h2 className="font-semibold tracking-[0.06em] text-[var(--ink-primary)] uppercase">
+              WebGL Context Interrupted
+            </h2>
+            <p className="text-[var(--ink-secondary)]">
+              The browser reset the 3D GPU context. Reload to restore the four-generation hardware bench.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-[4px] border border-[var(--era-accent)] bg-[var(--era-accent)] px-3 py-1.5 text-xs font-semibold text-[#090A0D]"
+            >
+              Reload Workstation
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   SkipForward,
   Sliders,
 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { GUIDED_PATCH_PRESETS, PATCH_SOCKET_TABLE } from '../pqc/playground/patchRouting';
 import { NOISE_LABELS } from '../pqc/playground/vectors';
 import type { BasisPresetId, InfinityExperienceId, NoiseDetentLevel, TamperTarget } from '../pqc/types';
@@ -29,6 +30,7 @@ import {
   type SegmentedOption,
   StatusLed,
 } from './ui/InstrumentPrimitives';
+import { pushToast } from './ui/InstrumentToasts';
 
 const SCENARIO_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 
@@ -105,6 +107,26 @@ export function InfinityExperimentPanel() {
   const setPlaybackSpeed = useEnigmaInfinityStore((s) => s.setPlaybackSpeed);
   const setLiveCipherMode = useEnigmaInfinityStore((s) => s.setLiveCipherMode);
   const clearLiveCipherStream = useEnigmaInfinityStore((s) => s.clearLiveCipherStream);
+
+  const prevStageRef = useRef(demoResult.stage);
+  useEffect(() => {
+    if (prevStageRef.current !== demoResult.stage) {
+      if (demoResult.stage === 'complete') {
+        pushToast({
+          title: 'PQC Envelope Verified',
+          detail: 'ML-KEM + AES-GCM + ML-DSA valid',
+          tone: 'verified',
+        });
+      } else if (demoResult.stage === 'rejected') {
+        pushToast({
+          title: 'Tamper Detected — Rejected',
+          detail: `${demoResult.failureLayer.toUpperCase()} verification failed`,
+          tone: 'alert',
+        });
+      }
+      prevStageRef.current = demoResult.stage;
+    }
+  }, [demoResult.stage, demoResult.failureLayer]);
 
   const stageTone =
     demoResult.stage === 'rejected'

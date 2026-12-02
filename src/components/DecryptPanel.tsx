@@ -8,6 +8,7 @@ import {
   PanelSection,
   StatusLed,
 } from './ui/InstrumentPrimitives';
+import { pushToast } from './ui/InstrumentToasts';
 
 export function DecryptPanel() {
   const incomingHash = useEnigmaStore((s) => s.incomingHash);
@@ -25,6 +26,7 @@ export function DecryptPanel() {
     if (!decryptedPlaintext || !navigator.clipboard) return;
     await navigator.clipboard.writeText(decryptedPlaintext);
     setCopied(true);
+    pushToast({ title: 'Secret Copied', tone: 'verified' });
     setTimeout(() => setCopied(false), 2000);
   };
 

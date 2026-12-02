@@ -13,7 +13,7 @@ import {
   StepForward,
   Unlock,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEnigmaIIStore } from '../store/useEnigmaIIStore';
 import {
   InstrumentButton,
@@ -24,6 +24,7 @@ import {
   StatusLed,
   TelemetryRow,
 } from './ui/InstrumentPrimitives';
+import { pushToast } from './ui/InstrumentToasts';
 
 type EnigmaIITab = 'cipher' | 'rounds';
 
@@ -76,6 +77,18 @@ export function EnigmaIIPanel() {
   const replaySequence = useEnigmaIIStore((s) => s.replaySequence);
   const resetAll = useEnigmaIIStore((s) => s.resetAll);
   const aesRoundHighlight = useEnigmaIIStore((s) => s.aesRoundHighlight);
+
+  const prevAuthRef = useRef(authStatus);
+  useEffect(() => {
+    if (prevAuthRef.current !== authStatus) {
+      if (authStatus === 'VERIFIED') {
+        pushToast({ title: 'AES-GCM Tag Verified', detail: 'Plaintext authenticated', tone: 'verified' });
+      } else if (authStatus === 'REJECTED') {
+        pushToast({ title: 'GCM Auth Tag Rejected', detail: 'Tampered payload or AAD', tone: 'alert' });
+      }
+      prevAuthRef.current = authStatus;
+    }
+  }, [authStatus]);
 
   const authTone =
     authStatus === 'VERIFIED'

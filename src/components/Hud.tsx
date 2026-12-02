@@ -4,6 +4,7 @@ import {
   Cpu,
   Eye,
   EyeOff,
+  HelpCircle,
   Infinity as InfinityIcon,
   KeyRound,
   Lock,
@@ -15,6 +16,7 @@ import {
   Unlock,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useEnigmaInfinityStore } from '../store/useEnigmaInfinityStore';
@@ -32,6 +34,7 @@ import { QuantumGuides } from './QuantumGuides';
 import { QuantumInspector } from './QuantumInspector';
 import { ZkInspector } from './ZkInspector';
 import { InstrumentButton, SegmentedControl, type SegmentedOption } from './ui/InstrumentPrimitives';
+import { InstrumentToasts, pushToast } from './ui/InstrumentToasts';
 
 interface MachineHeaderMeta {
   title: string;
@@ -160,6 +163,7 @@ export function Hud() {
   const setQReducedMotion = useQuantumStore((s) => s.setReducedMotion);
 
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const infScenario = useEnigmaInfinityStore((s) => s.scenario);
   const infWorkflowStage = useEnigmaInfinityStore((s) => s.workflowStage);
@@ -177,10 +181,31 @@ export function Hud() {
   const infReducedMotion = useEnigmaInfinityStore((s) => s.reducedMotion);
   const setInfReducedMotion = useEnigmaInfinityStore((s) => s.setReducedMotion);
 
-  // Universal Clear View toggle via Backslash (`\`) so A–Z cipher typing is never hijacked
+  const toggleClearView = () => {
+    setPanelCollapsed((prev) => {
+      const next = !prev;
+      if (next) {
+        pushToast({
+          title: 'Clear View active',
+          detail: 'Press \\ to restore panels',
+          tone: 'active',
+        });
+      }
+      return next;
+    });
+  };
+
+  // Universal Clear View toggle via Backslash (`\`) + Escape to close shortcuts popover
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+
+      if (e.key === 'Escape' && helpOpen) {
+        e.preventDefault();
+        setHelpOpen(false);
+        return;
+      }
+
       if (e.key !== '\\') return;
 
       const target = e.target as HTMLElement | null;
@@ -195,12 +220,12 @@ export function Hud() {
       }
 
       e.preventDefault();
-      setPanelCollapsed((v) => !v);
+      toggleClearView();
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [helpOpen]);
 
   const handleSelectMachine = (machine: MachineId) => {
     setActiveMachine(machine);
@@ -319,7 +344,7 @@ export function Hud() {
             variant="ghost"
             size="sm"
             active={panelCollapsed}
-            onClick={() => setPanelCollapsed((v) => !v)}
+            onClick={toggleClearView}
             aria-pressed={panelCollapsed}
             aria-label={panelCollapsed ? 'Show workstation panels (\\)' : 'Hide panels for clear 3D view (\\)'}
             title="Toggle Clear View (\)"
@@ -386,8 +411,69 @@ export function Hud() {
               <span className="hidden sm:inline">{inspectorLabel}</span>
             </InstrumentButton>
           ) : null}
+
+          <InstrumentButton
+            variant="ghost"
+            size="icon"
+            active={helpOpen}
+            onClick={() => setHelpOpen((v) => !v)}
+            aria-expanded={helpOpen}
+            aria-label="Controls and keyboard shortcuts"
+            title="Controls & shortcuts (?)"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+          </InstrumentButton>
         </div>
       </header>
+
+      {/* Compact Controls & Keyboard Shortcuts Popover */}
+      {helpOpen ? (
+        <div
+          role="dialog"
+          aria-label="Workstation controls and keyboard shortcuts"
+          className="instrument-chassis instrument-chassis-rule pointer-events-auto absolute top-16 right-3 z-30 w-72 space-y-2 p-3 text-[11px] sm:right-4"
+        >
+          <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-1.5">
+            <span className="font-semibold tracking-[0.06em] text-[var(--ink-primary)] uppercase">
+              3D Controls &amp; Shortcuts
+            </span>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              aria-label="Close shortcuts popover"
+              className="rounded-[3px] p-0.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="space-y-1.5 font-mono text-[10px]">
+            <div className="flex justify-between gap-2">
+              <span className="text-[var(--ink-secondary)]">Type cipher keys</span>
+              <span className="text-[var(--era-accent)]">A – Z</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-[var(--ink-secondary)]">Step 3D rotor forward / back</span>
+              <span className="text-[var(--era-accent)]">Click / Shift+Click</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-[var(--ink-secondary)]">Patch 3D sockets</span>
+              <span className="text-[var(--era-accent)]">Click 2 Sockets</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-[var(--ink-secondary)]">Toggle Clear View</span>
+              <span className="text-[var(--era-accent)]">\ (Backslash)</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-[var(--ink-secondary)]">Cancel patch / close</span>
+              <span className="text-[var(--era-accent)]">Esc</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-[var(--ink-secondary)]">Orbit / Zoom bench</span>
+              <span className="text-[var(--era-accent)]">Drag / Scroll</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Main Content Area: Left Instrument Dock + Right Inspector Drawer */}
       <div className="my-2.5 flex min-h-0 flex-1 items-start justify-between gap-3">
@@ -457,6 +543,8 @@ export function Hud() {
           </div>
         ) : null}
       </div>
+
+      <InstrumentToasts />
 
       {/* Bottom Camera Strip + Live Mechanical Status Footer */}
       <div className="flex flex-col gap-2">

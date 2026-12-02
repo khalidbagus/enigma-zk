@@ -12,7 +12,7 @@ import {
   StepForward,
   Zap,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChannelNoiseLevel, QuantumStateId, ScenarioId } from '../quantum/types';
 import {
   QUANTUM_SCENARIOS,
@@ -26,6 +26,7 @@ import {
   type SegmentedOption,
   StatusLed,
 } from './ui/InstrumentPrimitives';
+import { pushToast } from './ui/InstrumentToasts';
 
 type QuantumTab = 'bb84' | 'states' | 'bridge';
 
@@ -106,6 +107,26 @@ export function QuantumExperimentPanel() {
   const qber = experiment?.estimation.qber ?? null;
   const estStatus = experiment?.estimation.status ?? null;
   const privacy = experiment?.privacy ?? null;
+
+  const prevEstRef = useRef(estStatus);
+  useEffect(() => {
+    if (prevEstRef.current !== estStatus) {
+      if (estStatus === 'aborted') {
+        pushToast({
+          title: 'QBER ≥ 11% — Key Aborted',
+          detail: 'Eavesdropping or noise exceeded threshold',
+          tone: 'alert',
+        });
+      } else if (estStatus === 'accepted') {
+        pushToast({
+          title: 'QKD Key Accepted',
+          detail: 'BB84 channel verified',
+          tone: 'verified',
+        });
+      }
+      prevEstRef.current = estStatus;
+    }
+  }, [estStatus]);
 
   const statusTone =
     estStatus === 'aborted'

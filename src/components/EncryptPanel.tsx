@@ -18,6 +18,7 @@ import {
   InstrumentPanel,
   PanelSection,
 } from './ui/InstrumentPrimitives';
+import { pushToast } from './ui/InstrumentToasts';
 
 export function MechanicalKeyControls() {
   const keyConfig = useEnigmaStore((s) => s.keyConfig);
@@ -48,6 +49,9 @@ export function MechanicalKeyControls() {
             key={slot}
             className="flex flex-col items-center gap-1.5 rounded-[4px] border border-[var(--hairline)] bg-[var(--surface-inset)] p-2"
           >
+            <span className="text-[9px] font-semibold tracking-[0.08em] text-[var(--ink-secondary)] uppercase">
+              Wheel {slot + 1}
+            </span>
             <select
               aria-label={`Rotor ${slot + 1} wheel`}
               value={keyConfig.rotors[slot]}
@@ -56,7 +60,7 @@ export function MechanicalKeyControls() {
             >
               {ROTOR_IDS.map((rid) => (
                 <option key={rid} value={rid}>
-                  Rotor {rid}
+                  {rid}
                 </option>
               ))}
             </select>
@@ -178,6 +182,7 @@ export function EncryptPanel() {
       try {
         await navigator.clipboard.writeText(url);
         setCopied(true);
+        pushToast({ title: 'ZK Link Copied', detail: '#v1. fragment ready', tone: 'verified' });
         setTimeout(() => setCopied(false), 2200);
       } catch {
         // Clipboard permission denied; URL still shown in panel
@@ -189,6 +194,7 @@ export function EncryptPanel() {
     if (!generatedUrl || !navigator.clipboard) return;
     await navigator.clipboard.writeText(generatedUrl);
     setCopied(true);
+    pushToast({ title: 'ZK Link Copied', detail: '#v1. fragment ready', tone: 'verified' });
     setTimeout(() => setCopied(false), 2000);
   };
 
