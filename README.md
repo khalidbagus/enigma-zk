@@ -5,8 +5,7 @@
 
 ![ENIGMA Four-Generation Lineup](docs/renders/enigma_family_lineup.png)
 
-<!-- Replace with your deployed URL and demo video link before submission -->
-<!-- **Live Demo:** https://your-deployment-url.example.com | **Demo Video:** https://youtu.be/your-video-id -->
+**Live Demo:** https://enigma-zk-2026.web.app | **Repository:** https://github.com/khalidbagus/enigma-zk
 
 ---
 
