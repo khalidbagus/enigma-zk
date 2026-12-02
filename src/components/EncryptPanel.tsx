@@ -13,6 +13,11 @@ import { useState } from 'react';
 import { ALPHABET, ROTOR_IDS, type Letter, type RotorId } from '../enigma/engine';
 import { PLUG_COLORS } from '../scene/meshContract';
 import { useEnigmaStore } from '../store/useEnigmaStore';
+import {
+  InstrumentButton,
+  InstrumentPanel,
+  PanelSection,
+} from './ui/InstrumentPrimitives';
 
 export function MechanicalKeyControls() {
   const keyConfig = useEnigmaStore((s) => s.keyConfig);
@@ -24,32 +29,30 @@ export function MechanicalKeyControls() {
   const setCameraPreset = useEnigmaStore((s) => s.setCameraPreset);
 
   return (
-    <div className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/55 p-3">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-          Mechanical Key Factor
-        </span>
+    <PanelSection
+      title="Mechanical Key Factor"
+      action={
         <button
           type="button"
           onClick={() => setCameraPreset('rotors')}
-          className="text-[11px] text-amber-400 hover:text-amber-300"
+          className="text-[11px] font-medium text-[var(--era-accent)] hover:underline"
         >
           Focus Rotors
         </button>
-      </div>
-
+      }
+    >
       {/* 3 Rotor Slots */}
       <div className="grid grid-cols-3 gap-2">
         {([0, 1, 2] as const).map((slot) => (
           <div
             key={slot}
-            className="flex flex-col items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/70 p-2"
+            className="flex flex-col items-center gap-1.5 rounded-[4px] border border-[var(--hairline)] bg-[var(--surface-inset)] p-2"
           >
             <select
               aria-label={`Rotor ${slot + 1} wheel`}
               value={keyConfig.rotors[slot]}
               onChange={(e) => setRotorId(slot, e.target.value as RotorId)}
-              className="w-full rounded bg-zinc-900 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-amber-300 outline-none ring-1 ring-zinc-700 focus:ring-amber-500"
+              className="w-full rounded-[3px] border border-[var(--hairline-strong)] bg-[var(--surface-panel-solid)] px-1.5 py-1 text-center font-mono text-xs font-semibold text-[var(--era-accent)] focus:border-[var(--era-accent-border)] focus:outline-none"
             >
               {ROTOR_IDS.map((rid) => (
                 <option key={rid} value={rid}>
@@ -63,7 +66,7 @@ export function MechanicalKeyControls() {
                 type="button"
                 onClick={() => stepKeyPosition(slot, 1)}
                 aria-label={`Step rotor ${slot + 1} up`}
-                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                className="flex h-6 w-6 items-center justify-center rounded-[3px] text-[var(--ink-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--ink-primary)]"
               >
                 <ChevronUp className="h-3.5 w-3.5" />
               </button>
@@ -72,7 +75,7 @@ export function MechanicalKeyControls() {
                 aria-label={`Rotor ${slot + 1} position`}
                 value={keyConfig.positions[slot]}
                 onChange={(e) => setKeyPosition(slot, e.target.value as Letter)}
-                className="rounded bg-zinc-900 px-2 py-0.5 font-mono text-sm font-bold text-zinc-100 outline-none ring-1 ring-zinc-700 focus:ring-amber-500"
+                className="rounded-[3px] border border-[var(--hairline-strong)] bg-[var(--surface-panel-solid)] px-2 py-0.5 font-mono text-sm font-semibold tabular-nums text-[var(--ink-primary)] focus:border-[var(--era-accent-border)] focus:outline-none"
               >
                 {ALPHABET.map((l) => (
                   <option key={l} value={l}>
@@ -85,7 +88,7 @@ export function MechanicalKeyControls() {
                 type="button"
                 onClick={() => stepKeyPosition(slot, -1)}
                 aria-label={`Step rotor ${slot + 1} down`}
-                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                className="flex h-6 w-6 items-center justify-center rounded-[3px] text-[var(--ink-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--ink-primary)]"
               >
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
@@ -95,16 +98,16 @@ export function MechanicalKeyControls() {
       </div>
 
       {/* Plugboard Pairs */}
-      <div className="space-y-1.5">
+      <div className="mt-3 space-y-1.5">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="text-zinc-400">
-            Plugboard ({keyConfig.plugboard.length}/5 swaps — click 3D sockets)
+          <span className="text-[var(--ink-secondary)]">
+            Plugboard (<span className="font-mono tabular-nums">{keyConfig.plugboard.length}/5</span> swaps)
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setCameraPreset('plugboard')}
-              className="text-amber-400 hover:text-amber-300"
+              className="font-medium text-[var(--era-accent)] hover:underline"
             >
               Zoom Sockets
             </button>
@@ -112,7 +115,7 @@ export function MechanicalKeyControls() {
               <button
                 type="button"
                 onClick={clearPlugboard}
-                className="flex items-center gap-0.5 text-zinc-500 hover:text-red-400"
+                className="flex items-center gap-1 text-[var(--ink-secondary)] hover:text-[var(--status-alert)]"
               >
                 <Trash2 className="h-3 w-3" />
                 Clear
@@ -122,7 +125,7 @@ export function MechanicalKeyControls() {
         </div>
 
         {keyConfig.plugboard.length === 0 ? (
-          <p className="text-[11px] italic text-zinc-500">
+          <p className="text-[11px] text-[var(--ink-secondary)]">
             No cables patched. Click any two front sockets on the 3D machine to swap letters.
           </p>
         ) : (
@@ -132,10 +135,12 @@ export function MechanicalKeyControls() {
                 key={`${a}${b}`}
                 type="button"
                 onClick={() => removePlugPair(idx)}
-                title="Click to unplug"
-                className="flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-0.5 font-mono text-xs text-zinc-200 hover:border-red-500/60 hover:text-red-300"
+                title={`Unplug ${a}↔${b}`}
+                aria-label={`Unplug ${a} to ${b}`}
+                className="inline-flex items-center gap-1.5 rounded-[3px] border border-[var(--hairline-strong)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono text-xs text-[var(--ink-primary)] hover:border-[var(--status-alert-border)] hover:text-[#FCA5A5]"
               >
                 <span
+                  aria-hidden="true"
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: PLUG_COLORS[idx % PLUG_COLORS.length] }}
                 />
@@ -145,7 +150,7 @@ export function MechanicalKeyControls() {
           </div>
         )}
       </div>
-    </div>
+    </PanelSection>
   );
 }
 
@@ -188,108 +193,107 @@ export function EncryptPanel() {
   };
 
   return (
-    <section className="space-y-3.5 rounded-2xl border border-zinc-800/80 bg-zinc-950/80 p-4 shadow-2xl backdrop-blur-xl">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold tracking-wider text-amber-400 uppercase">
-          Encrypt Secret
-        </h2>
-        <button
-          type="button"
-          onClick={pasteEnvDemo}
-          className="flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-300"
-        >
-          <FileCode2 className="h-3.5 w-3.5" />
-          Paste .env Demo
-        </button>
-      </div>
+    <InstrumentPanel ariaLabel="Encrypt secret controls" className="space-y-3">
+      <PanelSection
+        first
+        title="Encrypt Secret"
+        action={
+          <InstrumentButton size="sm" variant="ghost" onClick={pasteEnvDemo}>
+            <FileCode2 className="h-3.5 w-3.5" />
+            Paste .env Demo
+          </InstrumentButton>
+        }
+      >
+        <div className="space-y-2.5">
+          <label className="block">
+            <span className="sr-only">Secret plaintext</span>
+            <textarea
+              value={plaintextInput}
+              onChange={(e) => setPlaintextInput(e.target.value)}
+              placeholder="Paste .env secrets, API keys, or private notes (max 64 KiB)..."
+              rows={4}
+              spellCheck={false}
+              className="instrument-input w-full resize-y p-2.5 font-mono text-xs"
+            />
+          </label>
 
-      <textarea
-        value={plaintextInput}
-        onChange={(e) => setPlaintextInput(e.target.value)}
-        placeholder="Paste .env secrets, API keys, or private notes (max 64 KiB)..."
-        rows={5}
-        spellCheck={false}
-        className="w-full resize-y rounded-xl border border-zinc-800 bg-zinc-900/90 p-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
-      />
-
-      <div>
-        <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-          Optional Passphrase (adds second factor to 3D rotor state)
-        </label>
-        <input
-          type="password"
-          value={passphrase}
-          onChange={(e) => setPassphrase(e.target.value)}
-          placeholder="Leave blank to rely solely on 3D rotor + plugboard key"
-          className="w-full rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
-        />
-      </div>
+          <div>
+            <label htmlFor="zk-encrypt-passphrase" className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+              Optional Passphrase (second factor)
+            </label>
+            <input
+              id="zk-encrypt-passphrase"
+              type="password"
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+              placeholder="Leave blank to rely solely on 3D rotor + plugboard key"
+              className="instrument-input w-full px-2.5 py-1.5 text-xs"
+            />
+          </div>
+        </div>
+      </PanelSection>
 
       <MechanicalKeyControls />
 
       {encryptError ? (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <div className="rounded-[4px] border border-[var(--status-alert-border)] bg-[var(--status-alert-soft)] px-2.5 py-2 text-xs text-[#FCA5A5]">
           {encryptError}
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={isProcessing || !plaintextInput.trim()}
-          onClick={handleEncryptAndCopy}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 shadow-lg shadow-amber-500/15 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <Link2 className="h-4 w-4" />
-          {isProcessing ? 'Deriving Key & Encrypting...' : 'Encrypt & Copy ZK Link'}
-        </button>
+      <PanelSection>
+        <div className="flex flex-wrap gap-2">
+          <InstrumentButton
+            variant="primary"
+            disabled={isProcessing || !plaintextInput.trim()}
+            onClick={handleEncryptAndCopy}
+            className="flex-1"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            {isProcessing ? 'Encrypting…' : 'Encrypt & Copy ZK Link'}
+          </InstrumentButton>
 
-        <button
-          type="button"
-          disabled={!plaintextInput.trim()}
-          onClick={isReplaying ? stopAutoTypeReplay : startAutoTypeReplay}
-          title="Animate plaintext across the 3D keys, rotors, and lamps"
-          className="flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          {isReplaying ? (
-            <>
-              <Square className="h-3.5 w-3.5 text-amber-400" />
-              Stop Replay
-            </>
-          ) : (
-            <>
-              <Play className="h-3.5 w-3.5 text-amber-400" />
-              Auto-Type Replay
-            </>
-          )}
-        </button>
-      </div>
+          <InstrumentButton
+            variant="secondary"
+            disabled={!plaintextInput.trim()}
+            onClick={isReplaying ? stopAutoTypeReplay : startAutoTypeReplay}
+            title="Animate plaintext across the 3D keys, rotors, and lamps"
+          >
+            {isReplaying ? (
+              <>
+                <Square className="h-3.5 w-3.5 text-[var(--era-accent)]" />
+                Stop Replay
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5 text-[var(--era-accent)]" />
+                Replay
+              </>
+            )}
+          </InstrumentButton>
+        </div>
+      </PanelSection>
 
       {generatedUrl ? (
-        <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-emerald-300">
-              Zero-Knowledge Hash Link Ready
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyOnly}
-              className="flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300 hover:bg-emerald-500/20"
-            >
+        <PanelSection
+          title="Zero-Knowledge Link"
+          action={
+            <InstrumentButton size="sm" variant="verified" onClick={handleCopyOnly}>
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-          <p className="max-h-16 overflow-y-auto break-all rounded bg-zinc-950/80 p-2 font-mono text-[10px] text-zinc-300">
+            </InstrumentButton>
+          }
+        >
+          <p className="max-h-16 overflow-y-auto break-all rounded-[4px] border border-[var(--status-verified-border)] bg-[var(--surface-inset)] p-2 font-mono text-[10px] text-[var(--ink-primary)]">
             {generatedUrl}
           </p>
           {exceedsSoftUrlLimit ? (
-            <p className="text-[11px] text-amber-300">
+            <p className="mt-1.5 text-[11px] text-[var(--era-accent)]">
               Note: URL exceeds 8,000 characters; some messaging apps may truncate long links.
             </p>
           ) : null}
-        </div>
+        </PanelSection>
       ) : null}
-    </section>
+    </InstrumentPanel>
   );
 }

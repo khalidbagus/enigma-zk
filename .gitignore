@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-ssr/
 *.tsbuildinfo
+.firebase/
 
 # Local Environment & Logs
 .env

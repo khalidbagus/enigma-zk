@@ -16,10 +16,10 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useEnigmaInfinityStore } from '../store/useEnigmaInfinityStore';
 import { useEnigmaIIStore } from '../store/useEnigmaIIStore';
-import { type CameraPreset, type MachineId, useEnigmaStore } from '../store/useEnigmaStore';
+import { type AppMode, type CameraPreset, type MachineId, useEnigmaStore } from '../store/useEnigmaStore';
 import { useQuantumStore } from '../store/useQuantumStore';
 import { DecryptPanel } from './DecryptPanel';
 import { EncryptPanel } from './EncryptPanel';
@@ -31,6 +31,64 @@ import { QuantumExperimentPanel } from './QuantumExperimentPanel';
 import { QuantumGuides } from './QuantumGuides';
 import { QuantumInspector } from './QuantumInspector';
 import { ZkInspector } from './ZkInspector';
+import { InstrumentButton, SegmentedControl, type SegmentedOption } from './ui/InstrumentPrimitives';
+
+interface MachineHeaderMeta {
+  title: string;
+  protocol: string;
+  icon: ReactNode;
+}
+
+const MACHINE_META: Record<MachineId, MachineHeaderMeta> = {
+  classic: {
+    title: 'Classic ENIGMA ZK',
+    protocol: 'PBKDF2 · AES-GCM',
+    icon: <Shield className="h-4 w-4 text-[var(--era-accent)]" />,
+  },
+  enigma_ii: {
+    title: 'ENIGMA II',
+    protocol: 'AES-256-GCM · 14R',
+    icon: <Cpu className="h-4 w-4 text-[var(--era-accent)]" />,
+  },
+  enigma_q: {
+    title: 'ENIGMA Q',
+    protocol: 'BB84 QKD · 11%',
+    icon: <Atom className="h-4 w-4 text-[var(--era-accent)]" />,
+  },
+  enigma_infinity: {
+    title: 'ENIGMA ∞',
+    protocol: 'FIPS 203 · 204',
+    icon: <InfinityIcon className="h-4 w-4 text-[var(--era-accent)]" />,
+  },
+};
+
+const MACHINE_OPTIONS: readonly SegmentedOption<MachineId>[] = [
+  { value: 'classic', label: 'Classic ZK', dotColor: '#E2A43B' },
+  { value: 'enigma_ii', label: 'ENIGMA II', dotColor: '#E2A43B' },
+  { value: 'enigma_q', label: 'ENIGMA Q', dotColor: '#38C6D9' },
+  { value: 'enigma_infinity', label: 'ENIGMA ∞', dotColor: '#9D7BFF' },
+];
+
+const CLASSIC_MODE_OPTIONS: readonly SegmentedOption<AppMode>[] = [
+  {
+    value: 'encrypt',
+    label: (
+      <>
+        <Lock className="h-3.5 w-3.5" />
+        Encrypt
+      </>
+    ),
+  },
+  {
+    value: 'decrypt',
+    label: (
+      <>
+        <Unlock className="h-3.5 w-3.5" />
+        Decrypt
+      </>
+    ),
+  },
+];
 
 const LEGACY_CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
   { id: 'overview', label: 'Family' },
@@ -102,6 +160,7 @@ export function Hud() {
   const setQReducedMotion = useQuantumStore((s) => s.setReducedMotion);
 
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+
   const infScenario = useEnigmaInfinityStore((s) => s.scenario);
   const infWorkflowStage = useEnigmaInfinityStore((s) => s.workflowStage);
   const infKemParam = useEnigmaInfinityStore((s) => s.kemParamId);
@@ -117,6 +176,31 @@ export function Hud() {
   const toggleInfInspector = useEnigmaInfinityStore((s) => s.toggleInspector);
   const infReducedMotion = useEnigmaInfinityStore((s) => s.reducedMotion);
   const setInfReducedMotion = useEnigmaInfinityStore((s) => s.setReducedMotion);
+
+  // Universal Clear View toggle via Backslash (`\`) so A–Z cipher typing is never hijacked
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.key !== '\\') return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      setPanelCollapsed((v) => !v);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleSelectMachine = (machine: MachineId) => {
     setActiveMachine(machine);
@@ -143,238 +227,186 @@ export function Hud() {
     livePositions[1] !== keyConfig.positions[1] ||
     livePositions[2] !== keyConfig.positions[2];
 
+  const meta = MACHINE_META[activeMachine];
+
+  const inspectorOpen =
+    activeMachine === 'classic'
+      ? isInspectorOpen
+      : activeMachine === 'enigma_q'
+        ? qInspectorOpen
+        : activeMachine === 'enigma_infinity'
+          ? infInspectorOpen
+          : false;
+
+  const inspectorLabel =
+    activeMachine === 'classic'
+      ? 'ZK Inspector'
+      : activeMachine === 'enigma_q'
+        ? 'Q Inspector'
+        : '∞ Inspector';
+
+  const handleToggleInspector = () => {
+    if (activeMachine === 'classic') toggleInspector();
+    else if (activeMachine === 'enigma_q') toggleQInspector();
+    else if (activeMachine === 'enigma_infinity') toggleInfInspector();
+  };
+
+  const activeReducedMotion =
+    activeMachine === 'enigma_q'
+      ? qReducedMotion
+      : activeMachine === 'enigma_infinity'
+        ? infReducedMotion
+        : false;
+
+  const handleToggleReducedMotion = () => {
+    if (activeMachine === 'enigma_q') setQReducedMotion(!qReducedMotion);
+    else if (activeMachine === 'enigma_infinity') setInfReducedMotion(!infReducedMotion);
+  };
+
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-5">
-      {/* Top Bar */}
-      <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-950/75 px-4 py-2.5 shadow-2xl backdrop-blur-xl">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
-            <Shield className="h-4.5 w-4.5" />
+    <div
+      data-era={activeMachine}
+      className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 sm:p-3.5"
+    >
+      {/* Single-Row Top Instrument Rail */}
+      <header className="instrument-chassis instrument-chassis-rule pointer-events-auto flex min-h-[46px] flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+        {/* Dynamic Active Era Identity */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)]">
+            {meta.icon}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm font-bold tracking-wider text-zinc-100 uppercase">
-                Enigma ZK
-              </h1>
-              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-300 uppercase">
-                AES-256-GCM
-              </span>
-            </div>
-            <p className="text-[11px] text-zinc-400">
-              Client-Side Mechanical Zero-Knowledge Secret Sharer
-            </p>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="truncate text-[13px] font-semibold tracking-[0.05em] text-[var(--ink-primary)] uppercase">
+              {meta.title}
+            </h1>
+            <span className="hidden shrink-0 whitespace-nowrap rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.04em] text-[var(--ink-primary)] uppercase sm:inline-flex">
+              {meta.protocol}
+            </span>
           </div>
         </div>
 
-        {/* Machine & Mode Switcher */}
-        <div className="flex max-w-full flex-wrap items-center gap-2">
-          <div className="flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900/80 p-1">
-            <button
-              type="button"
-              onClick={() => handleSelectMachine('classic')}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
-                activeMachine === 'classic'
-                  ? 'bg-zinc-700 text-zinc-100 shadow'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Shield className="h-3.5 w-3.5" />
-              Classic ZK
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectMachine('enigma_ii')}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
-                activeMachine === 'enigma_ii'
-                  ? 'bg-amber-500 text-zinc-950 shadow'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Cpu className="h-3.5 w-3.5" />
-              ENIGMA II
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectMachine('enigma_q')}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
-                activeMachine === 'enigma_q'
-                  ? 'bg-cyan-500 text-zinc-950 shadow'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Atom className="h-3.5 w-3.5" />
-              ENIGMA Q
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectMachine('enigma_infinity')}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
-                activeMachine === 'enigma_infinity'
-                  ? 'bg-violet-500 text-zinc-950 shadow'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <InfinityIcon className="h-3.5 w-3.5" />
-              ENIGMA ∞
-            </button>
-          </div>
-
-          {activeMachine === 'classic' ? (
-            <div className="flex items-center rounded-xl border border-zinc-800 bg-zinc-900/80 p-1">
-              <button
-                type="button"
-                onClick={() => setMode('encrypt')}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  mode === 'encrypt'
-                    ? 'bg-amber-500 text-zinc-950 shadow'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Lock className="h-3.5 w-3.5" />
-                Encrypt
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('decrypt')}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  mode === 'decrypt'
-                    ? 'bg-emerald-500 text-zinc-950 shadow'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Unlock className="h-3.5 w-3.5" />
-                Decrypt
-              </button>
-            </div>
-          ) : null}
+        {/* 4-Generation Machine Switcher */}
+        <div className="order-3 flex w-full justify-center lg:order-none lg:w-auto">
+          <SegmentedControl
+            options={MACHINE_OPTIONS}
+            value={activeMachine}
+            onChange={handleSelectMachine}
+            ariaLabel="Active ENIGMA generation"
+            accentActive
+          />
         </div>
 
-        {/* Camera Presets & Utilities */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900/70 p-1">
-            <Camera className="mx-1.5 h-3.5 w-3.5 text-zinc-500" />
-            {activeCameraButtons.map((btn) => (
-              <button
-                key={btn.id}
-                type="button"
-                onClick={() => setCameraPreset(btn.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  cameraPreset === btn.id
-                    ? 'bg-zinc-700 text-zinc-100'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {btn.label}
-              </button>
-            ))}
-          </div>
-
+        {/* Global Workstation Utilities */}
+        <div className="flex items-center gap-1.5">
           {activeMachine === 'classic' && isOutOfSync ? (
-            <button
-              type="button"
+            <InstrumentButton
+              variant="secondary"
+              size="sm"
+              active
               onClick={syncLiveToKey}
-              title="Reset live stepped rotors back to the starting Key Position"
-              className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/25"
+              title="Reset live stepped rotors back to starting Key Position"
+              aria-label={`Sync live rotors from ${livePositions.join('')} to ${keyConfig.positions.join('')}`}
+              className="font-mono tabular-nums"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Sync ({livePositions.join('')} → {keyConfig.positions.join('')})
-            </button>
+              <span className="hidden sm:inline">
+                Sync {livePositions.join('')}→{keyConfig.positions.join('')}
+              </span>
+            </InstrumentButton>
           ) : null}
 
-          <button
-            type="button"
-            onClick={toggleMute}
-            title={isMuted ? 'Unmute mechanical foley' : 'Mute mechanical foley'}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+          <InstrumentButton
+            variant="ghost"
+            size="sm"
+            active={panelCollapsed}
+            onClick={() => setPanelCollapsed((v) => !v)}
+            aria-pressed={panelCollapsed}
+            aria-label={panelCollapsed ? 'Show workstation panels (\\)' : 'Hide panels for clear 3D view (\\)'}
+            title="Toggle Clear View (\)"
           >
-            {isMuted ? <VolumeX className="h-4 w-4 text-zinc-500" /> : <Volume2 className="h-4 w-4" />}
-          </button>
+            {panelCollapsed ? (
+              <PanelLeftOpen className="h-3.5 w-3.5" />
+            ) : (
+              <PanelLeftClose className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden md:inline">{panelCollapsed ? 'Panels' : 'Clear View'}</span>
+          </InstrumentButton>
 
-          {activeMachine === 'classic' ? (
-            <button
-              type="button"
-              onClick={toggleInspector}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
-                isInspectorOpen
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                  : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
-              }`}
+          <InstrumentButton
+            variant="ghost"
+            size="icon"
+            active={isMuted}
+            onClick={toggleMute}
+            aria-pressed={isMuted}
+            aria-label={isMuted ? 'Unmute mechanical foley' : 'Mute mechanical foley'}
+            title={isMuted ? 'Unmute mechanical foley' : 'Mute mechanical foley'}
+          >
+            {isMuted ? (
+              <VolumeX className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5" />
+            )}
+          </InstrumentButton>
+
+          {activeMachine === 'enigma_q' || activeMachine === 'enigma_infinity' ? (
+            <InstrumentButton
+              variant="ghost"
+              size="sm"
+              active={activeReducedMotion}
+              onClick={handleToggleReducedMotion}
+              aria-pressed={activeReducedMotion}
+              aria-label={
+                activeReducedMotion
+                  ? 'Reduced motion enabled; click to enable full motion'
+                  : 'Full motion enabled; click to reduce motion'
+              }
+              title="Toggle reduced scene animation"
             >
-              {isInspectorOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              ZK Inspector
-            </button>
-          ) : activeMachine === 'enigma_q' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setQReducedMotion(!qReducedMotion)}
-                title="Toggle reduced photon animation"
-                className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
-                  qReducedMotion
-                    ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-                    : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {qReducedMotion ? 'Motion: Reduced' : 'Motion: Full'}
-              </button>
-              <button
-                type="button"
-                onClick={toggleQInspector}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
-                  qInspectorOpen
-                    ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-                    : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
-                }`}
-              >
-                {qInspectorOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                Q Inspector
-              </button>
-            </>
-          ) : activeMachine === 'enigma_infinity' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setPanelCollapsed((v) => !v)}
-                title={panelCollapsed ? 'Show Infinity panels' : 'Hide panels for clear 3D view'}
-                className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-violet-500/40"
-              >
-                {panelCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
-                {panelCollapsed ? 'Panels' : 'Clear View'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setInfReducedMotion(!infReducedMotion)}
-                className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
-                  infReducedMotion
-                    ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
-                    : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {infReducedMotion ? 'Motion: Reduced' : 'Motion: Full'}
-              </button>
-              <button
-                type="button"
-                onClick={toggleInfInspector}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
-                  infInspectorOpen
-                    ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
-                    : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
-                }`}
-              >
-                {infInspectorOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                ∞ Inspector
-              </button>
-            </>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">
+                {activeReducedMotion ? 'Reduced' : 'Motion'}
+              </span>
+            </InstrumentButton>
+          ) : null}
+
+          {activeMachine !== 'enigma_ii' ? (
+            <InstrumentButton
+              variant="ghost"
+              size="sm"
+              active={inspectorOpen}
+              onClick={handleToggleInspector}
+              aria-pressed={inspectorOpen}
+              aria-label={`Toggle ${inspectorLabel}`}
+            >
+              {inspectorOpen ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">{inspectorLabel}</span>
+            </InstrumentButton>
           ) : null}
         </div>
       </header>
 
-      {/* Main Content Area: Left Panel + Right Inspector */}
-      <div className="my-3 flex min-h-0 flex-1 items-start justify-between gap-4">
+      {/* Main Content Area: Left Instrument Dock + Right Inspector Drawer */}
+      <div className="my-2.5 flex min-h-0 flex-1 items-start justify-between gap-3">
         {!panelCollapsed ? (
-          <div className="pointer-events-auto max-h-full w-full max-w-md space-y-3 overflow-y-auto pr-1">
+          <div className="pointer-events-auto max-h-full w-full max-w-[360px] space-y-2.5 overflow-y-auto pr-0.5">
+            {activeMachine === 'classic' ? (
+              <div className="instrument-chassis p-1.5">
+                <SegmentedControl
+                  options={CLASSIC_MODE_OPTIONS}
+                  value={mode}
+                  onChange={setMode}
+                  ariaLabel="Classic ENIGMA ZK operation mode"
+                  size="md"
+                  fullWidth
+                  accentActive
+                />
+              </div>
+            ) : null}
+
             {activeMachine === 'enigma_infinity' ? (
               <InfinityExperimentPanel />
             ) : activeMachine === 'enigma_q' ? (
@@ -386,19 +418,20 @@ export function Hud() {
             ) : (
               <DecryptPanel />
             )}
+
             {activeMachine === 'classic' && isInspectorOpen ? (
               <div className="lg:hidden">
                 <ZkInspector />
               </div>
             ) : null}
             {activeMachine === 'enigma_q' && qInspectorOpen ? (
-              <div className="space-y-3 lg:hidden">
+              <div className="space-y-2.5 lg:hidden">
                 <QuantumGuides />
                 <QuantumInspector />
               </div>
             ) : null}
             {activeMachine === 'enigma_infinity' && infInspectorOpen ? (
-              <div className="space-y-3 lg:hidden">
+              <div className="space-y-2.5 lg:hidden">
                 <InfinityGuides />
                 <InfinityInspector />
               </div>
@@ -408,185 +441,205 @@ export function Hud() {
           <div />
         )}
 
-        {activeMachine === 'classic' && isInspectorOpen ? (
-          <div className="pointer-events-auto hidden max-h-full w-full max-w-sm overflow-y-auto lg:block">
+        {!panelCollapsed && activeMachine === 'classic' && isInspectorOpen ? (
+          <div className="pointer-events-auto hidden max-h-full w-full max-w-[332px] overflow-y-auto lg:block">
             <ZkInspector />
           </div>
-        ) : activeMachine === 'enigma_q' && qInspectorOpen ? (
-          <div className="pointer-events-auto hidden max-h-full w-full max-w-xs space-y-3 overflow-y-auto lg:block">
+        ) : !panelCollapsed && activeMachine === 'enigma_q' && qInspectorOpen ? (
+          <div className="pointer-events-auto hidden max-h-full w-full max-w-[332px] space-y-2.5 overflow-y-auto lg:block">
             <QuantumGuides />
             <QuantumInspector />
           </div>
-        ) : activeMachine === 'enigma_infinity' && infInspectorOpen && !panelCollapsed ? (
-          <div className="pointer-events-auto hidden max-h-full w-full max-w-xs space-y-3 overflow-y-auto lg:block">
+        ) : !panelCollapsed && activeMachine === 'enigma_infinity' && infInspectorOpen ? (
+          <div className="pointer-events-auto hidden max-h-full w-full max-w-[332px] space-y-2.5 overflow-y-auto lg:block">
             <InfinityGuides />
             <InfinityInspector />
           </div>
         ) : null}
       </div>
 
-      {/* Bottom Live Mechanical Status Strip */}
-      <footer className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-950/70 px-4 py-2 text-xs text-zinc-400 backdrop-blur-xl">
-        <div className="flex flex-wrap items-center gap-4">
-          {activeMachine === 'enigma_infinity' ? (
-            <>
-              <span className="flex items-center gap-1.5 font-mono text-violet-300">
-                <InfinityIcon className="h-3.5 w-3.5" />
-                ENIGMA ∞ · Scenario {infScenario} ({infWorkflowStage.toUpperCase()})
-              </span>
-              <span className="font-mono text-zinc-300">
-                {infKemParam} · {infDsaParam} ·{' '}
-                <strong className={infTamperEnabled ? 'text-red-400' : 'text-violet-300'}>
-                  TAMPER:{infTamperEnabled ? 'ON' : 'OFF'}
-                </strong>
-              </span>
-              {infPendingPatch ? (
+      {/* Bottom Camera Strip + Live Mechanical Status Footer */}
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-center">
+          <nav
+            aria-label="3D camera presets"
+            className="instrument-chassis pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto px-2 py-1"
+          >
+            <Camera className="mr-1 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
+            {activeCameraButtons.map((btn) => {
+              const active = cameraPreset === btn.id;
+              return (
                 <button
+                  key={btn.id}
                   type="button"
-                  onClick={cancelInfPendingPatch}
-                  title="Cancel pending patch selection (Esc or right-click)"
-                  className="rounded-md border border-violet-500/50 bg-violet-500/20 px-2 py-0.5 font-mono text-violet-200 transition hover:border-red-400/60 hover:bg-red-500/20 hover:text-red-200"
+                  aria-pressed={active}
+                  onClick={() => setCameraPreset(btn.id)}
+                  className={`whitespace-nowrap rounded-[4px] px-2 py-1 text-[11px] font-medium transition-[background-color,color] duration-150 ease-[var(--ease-out)] ${
+                    active
+                      ? 'bg-[var(--surface-elevated)] text-[var(--ink-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  }`}
                 >
-                  Select destination for [{infPendingPatch}] · Cancel (Esc) ×
+                  {btn.label}
                 </button>
-              ) : null}
-              {infActiveLamp ? (
-                <span className="rounded-md border border-violet-400/50 bg-violet-500/20 px-2 py-0.5 font-mono text-violet-200">
-                  LAMP: {infActiveLamp}
-                </span>
-              ) : null}
-            </>
-          ) : activeMachine === 'enigma_q' ? (
-            <>
-              <span className="flex items-center gap-1.5 font-mono text-cyan-300">
-                <Atom className="h-3.5 w-3.5" />
-                ENIGMA Q · Scenario {qScenario} ({qStatus.replace('_', ' ')})
-              </span>
-              <span className="font-mono text-zinc-300">
-                EVE: <strong className={qEveEnabled ? 'text-red-400' : 'text-cyan-300'}>{qEveEnabled ? 'ON' : 'OFF'}</strong>
-                {' · '}NOISE: <strong className="text-sky-300">{(qNoise * 100).toFixed(0)}%</strong>
-              </span>
-              {qPendingPlugSocket ? (
-                <span className="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-cyan-300">
-                  Select second classical patch socket for [{qPendingPlugSocket}]
-                </span>
-              ) : (
-                <span className="hidden text-zinc-500 sm:inline">
-                  Tip: A–Z keys type AES message (Auto) or stream 5-bit photons (Manual).
-                </span>
-              )}
-            </>
-          ) : activeMachine === 'enigma_ii' ? (
-            <>
-              <span className="flex items-center gap-1.5 font-mono text-amber-300">
-                <Cpu className="h-3.5 w-3.5" />
-                ENIGMA II · AES-256-GCM (R{iiCurrentRound}/14 · {iiAuthStatus})
-              </span>
-              <span className="font-mono text-zinc-400">
-                SELECTORS: <strong className="text-zinc-100">{iiRotorPositions.join(' ')}</strong>
-              </span>
-              {iiPendingPlugSocket ? (
-                <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-amber-300">
-                  Select second socket to pair with [{iiPendingPlugSocket}]
-                </span>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <span className="flex items-center gap-1.5 font-mono text-zinc-300">
-                <KeyRound className="h-3.5 w-3.5 text-amber-400" />
-                KEY: <strong className="text-amber-300">{keyConfig.rotors.join('-')}</strong>{' '}
-                [{keyConfig.positions.join(' ')}]
-              </span>
-              <span className="font-mono text-zinc-400">
-                LIVE ROTORS:{' '}
-                <strong className="text-zinc-100">{livePositions.join(' ')}</strong>
-              </span>
-              {pendingPlugSocket ? (
-                <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-amber-300">
-                  Select second socket to pair with [{pendingPlugSocket}]
-                </span>
-              ) : (
-                <span className="hidden text-zinc-500 sm:inline">
-                  Tip: Type A–Z or click 3D keys, rotors (Shift+click back), and front sockets.
-                </span>
-              )}
-            </>
-          )}
+              );
+            })}
+          </nav>
         </div>
 
-        <div className="flex items-center gap-3 font-mono">
-          {activeMachine === 'enigma_q' ? (
-            <>
-              {qActiveLamp ? (
-                <span className="rounded-md border border-cyan-400/50 bg-cyan-500/20 px-2 py-0.5 text-cyan-300 shadow-[0_0_12px_rgba(84,223,255,0.35)]">
-                  LAMP: {qActiveLamp}
+        <footer className="instrument-chassis pointer-events-auto flex min-h-[36px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[11px] text-[var(--ink-secondary)]">
+          <div className="flex flex-wrap items-center gap-3">
+            {activeMachine === 'enigma_infinity' ? (
+              <>
+                <span className="flex items-center gap-1.5 font-mono text-[var(--ink-primary)]">
+                  <InfinityIcon className="h-3.5 w-3.5 text-[var(--era-accent)]" />
+                  ENIGMA ∞ · Scenario {infScenario} ({infWorkflowStage.toUpperCase()})
                 </span>
-              ) : null}
-              {qExperiment && qExperiment.estimation.qber !== null ? (
-                <span
-                  className={`rounded-md border px-2 py-0.5 ${
-                    qExperiment.estimation.status === 'aborted'
-                      ? 'border-red-400/50 bg-red-500/20 text-red-300'
-                      : 'border-cyan-400/50 bg-cyan-500/20 text-cyan-300'
-                  }`}
-                >
-                  QBER: {(qExperiment.estimation.qber * 100).toFixed(1)}%
+                <span className="font-mono text-[var(--ink-secondary)]">
+                  {infKemParam} · {infDsaParam} ·{' '}
+                  <strong className={infTamperEnabled ? 'text-[var(--status-alert)]' : 'text-[var(--ink-primary)]'}>
+                    TAMPER:{infTamperEnabled ? 'ON' : 'OFF'}
+                  </strong>
                 </span>
-              ) : null}
-              {qExperiment ? (
-                <span className="max-w-[220px] truncate text-zinc-400">
-                  SECRET:{' '}
-                  <span className="text-zinc-200">
-                    {qExperiment.privacy.estimatedSecretBits} bits (
-                    {qExperiment.privacy.extractedBits.length} out)
+                {infPendingPatch ? (
+                  <button
+                    type="button"
+                    onClick={cancelInfPendingPatch}
+                    title="Cancel pending patch selection (Esc or right-click)"
+                    className="rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-primary)] transition-[border-color,background-color] duration-150 hover:border-[var(--status-alert-border)] hover:bg-[var(--status-alert-soft)]"
+                  >
+                    Select destination for [{infPendingPatch}] · Cancel (Esc) ×
+                  </button>
+                ) : null}
+              </>
+            ) : activeMachine === 'enigma_q' ? (
+              <>
+                <span className="flex items-center gap-1.5 font-mono text-[var(--ink-primary)]">
+                  <Atom className="h-3.5 w-3.5 text-[var(--era-accent)]" />
+                  ENIGMA Q · Scenario {qScenario} ({qStatus.replace('_', ' ')})
+                </span>
+                <span className="font-mono text-[var(--ink-secondary)]">
+                  EVE:{' '}
+                  <strong className={qEveEnabled ? 'text-[var(--status-alert)]' : 'text-[var(--ink-primary)]'}>
+                    {qEveEnabled ? 'ON' : 'OFF'}
+                  </strong>
+                  {' · '}NOISE: <strong className="text-[var(--ink-primary)]">{(qNoise * 100).toFixed(0)}%</strong>
+                </span>
+                {qPendingPlugSocket ? (
+                  <span className="rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-primary)]">
+                    Select second classical patch socket for [{qPendingPlugSocket}]
                   </span>
-                </span>
-              ) : null}
-            </>
-          ) : activeMachine === 'enigma_infinity' ? (
-            <>
-              {infActiveLamp ? (
-                <span
-                  className={`rounded-md border px-2 py-0.5 ${
-                    infLiveCipherMode
-                      ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.35)]'
-                      : 'border-violet-400/50 bg-violet-500/20 text-violet-300 shadow-[0_0_12px_rgba(167,139,250,0.35)]'
-                  }`}
-                >
-                  LAMP: {infActiveLamp}
-                </span>
-              ) : null}
-              {infLiveCipherMode && infLiveCipherStream ? (
-                <span className="max-w-[220px] truncate text-zinc-400">
-                  CIPHER: <span className="text-cyan-300">{infLiveCipherStream}</span>
-                </span>
-              ) : null}
-              {infRecoveredMessage ? (
-                <span className="max-w-[220px] truncate text-zinc-400">
-                  MSG: <span className="text-emerald-300">{infRecoveredMessage}</span>
-                </span>
-              ) : null}
-            </>
-          ) : (
-            <>
-              {(activeMachine === 'enigma_ii' ? iiActiveLamp : activeLamp) ? (
-                <span className="rounded-md border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)]">
-                  LAMP: {activeMachine === 'enigma_ii' ? iiActiveLamp : activeLamp}
-                </span>
-              ) : null}
-              {(activeMachine === 'enigma_ii' ? iiCipherTrace : lastCipherTrace) ? (
-                <span className="max-w-[220px] truncate text-zinc-400">
-                  STREAM:{' '}
-                  <span className="text-zinc-200">
-                    {activeMachine === 'enigma_ii' ? iiCipherTrace : lastCipherTrace}
+                ) : (
+                  <span className="hidden text-[var(--ink-muted)] sm:inline">
+                    A–Z types AES message (Auto) or streams 5-bit photons (Manual) · \ hides HUD
                   </span>
+                )}
+              </>
+            ) : activeMachine === 'enigma_ii' ? (
+              <>
+                <span className="flex items-center gap-1.5 font-mono text-[var(--ink-primary)]">
+                  <Cpu className="h-3.5 w-3.5 text-[var(--era-accent)]" />
+                  ENIGMA II · AES-256-GCM (R{iiCurrentRound}/14 · {iiAuthStatus})
                 </span>
-              ) : null}
-            </>
-          )}
-        </div>
-      </footer>
+                <span className="font-mono text-[var(--ink-secondary)]">
+                  SELECTORS: <strong className="text-[var(--ink-primary)]">{iiRotorPositions.join(' ')}</strong>
+                </span>
+                {iiPendingPlugSocket ? (
+                  <span className="rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-primary)]">
+                    Select second socket to pair with [{iiPendingPlugSocket}]
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <span className="flex items-center gap-1.5 font-mono text-[var(--ink-secondary)]">
+                  <KeyRound className="h-3.5 w-3.5 text-[var(--era-accent)]" />
+                  KEY: <strong className="text-[var(--ink-primary)]">{keyConfig.rotors.join('-')}</strong>{' '}
+                  [{keyConfig.positions.join(' ')}]
+                </span>
+                <span className="font-mono text-[var(--ink-secondary)]">
+                  LIVE ROTORS: <strong className="text-[var(--ink-primary)]">{livePositions.join(' ')}</strong>
+                </span>
+                {pendingPlugSocket ? (
+                  <span className="rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-primary)]">
+                    Select second socket to pair with [{pendingPlugSocket}]
+                  </span>
+                ) : (
+                  <span className="hidden text-[var(--ink-muted)] sm:inline">
+                    Type A–Z or click 3D keys, rotors (Shift+click back), and sockets · \ hides HUD
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Right Live Telemetry (single LAMP badge across all 4 generations) */}
+          <div className="flex items-center gap-2.5 font-mono tabular-nums">
+            {activeMachine === 'enigma_q' ? (
+              <>
+                {qActiveLamp ? (
+                  <span className="rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+                    LAMP: {qActiveLamp}
+                  </span>
+                ) : null}
+                {qExperiment && qExperiment.estimation.qber !== null ? (
+                  <span
+                    className={`rounded-[3px] border px-2 py-0.5 text-[10px] font-semibold ${
+                      qExperiment.estimation.status === 'aborted'
+                        ? 'border-[var(--status-alert-border)] bg-[var(--status-alert-soft)] text-[#FCA5A5]'
+                        : 'border-[var(--status-verified-border)] bg-[var(--status-verified-soft)] text-[#6EE7B7]'
+                    }`}
+                  >
+                    QBER: {(qExperiment.estimation.qber * 100).toFixed(1)}%
+                  </span>
+                ) : null}
+                {qExperiment ? (
+                  <span className="max-w-[220px] truncate text-[var(--ink-secondary)]">
+                    SECRET:{' '}
+                    <span className="text-[var(--ink-primary)]">
+                      {qExperiment.privacy.estimatedSecretBits} bits ({qExperiment.privacy.extractedBits.length} out)
+                    </span>
+                  </span>
+                ) : null}
+              </>
+            ) : activeMachine === 'enigma_infinity' ? (
+              <>
+                {infActiveLamp ? (
+                  <span className="rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+                    LAMP: {infActiveLamp}
+                  </span>
+                ) : null}
+                {infLiveCipherMode && infLiveCipherStream ? (
+                  <span className="max-w-[220px] truncate text-[var(--ink-secondary)]">
+                    CIPHER: <span className="text-[var(--ink-primary)]">{infLiveCipherStream}</span>
+                  </span>
+                ) : null}
+                {infRecoveredMessage ? (
+                  <span className="max-w-[220px] truncate text-[var(--ink-secondary)]">
+                    MSG: <span className="text-[#6EE7B7]">{infRecoveredMessage}</span>
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <>
+                {(activeMachine === 'enigma_ii' ? iiActiveLamp : activeLamp) ? (
+                  <span className="rounded-[3px] border border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+                    LAMP: {activeMachine === 'enigma_ii' ? iiActiveLamp : activeLamp}
+                  </span>
+                ) : null}
+                {(activeMachine === 'enigma_ii' ? iiCipherTrace : lastCipherTrace) ? (
+                  <span className="max-w-[220px] truncate text-[var(--ink-secondary)]">
+                    STREAM:{' '}
+                    <span className="text-[var(--ink-primary)]">
+                      {activeMachine === 'enigma_ii' ? iiCipherTrace : lastCipherTrace}
+                    </span>
+                  </span>
+                ) : null}
+              </>
+            )}
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

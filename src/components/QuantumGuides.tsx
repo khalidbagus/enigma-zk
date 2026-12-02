@@ -1,6 +1,7 @@
 import { BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { type QuantumConceptId, useQuantumStore } from '../store/useQuantumStore';
+import { InstrumentPanel } from './ui/InstrumentPrimitives';
 
 const CONCEPT_COPY: Record<
   QuantumConceptId,
@@ -88,43 +89,48 @@ export function QuantumGuides() {
   const info = CONCEPT_COPY[activeConcept];
 
   return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-950/85 p-3.5 text-zinc-100 shadow-2xl backdrop-blur-xl">
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-cyan-300 uppercase">
+    <InstrumentPanel as="aside" ariaLabel="Quantum concept guide" className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--era-accent)] uppercase">
           <BookOpen className="h-3.5 w-3.5" />
           {info.title}
         </span>
         <button
           type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-0.5 text-[10px] font-semibold text-zinc-400 hover:text-zinc-200"
+          className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
         >
           {expanded ? 'Less' : 'More'}
           {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </button>
       </div>
 
-      <p className="text-[11px] leading-snug text-zinc-300">{info.summary}</p>
-      {expanded && (
-        <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">{info.detail}</p>
-      )}
+      <p className="text-[11px] leading-snug text-[var(--ink-primary)]">{info.summary}</p>
+      {expanded ? (
+        <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">{info.detail}</p>
+      ) : null}
 
-      <div className="mt-2 flex flex-wrap gap-1">
-        {(Object.keys(CONCEPT_COPY) as QuantumConceptId[]).slice(0, 6).map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => setActiveConcept(c)}
-            className={`rounded px-1.5 py-0.5 font-mono text-[9px] uppercase transition ${
-              activeConcept === c
-                ? 'bg-cyan-500/20 text-cyan-300'
-                : 'bg-zinc-900 text-zinc-500 hover:text-zinc-300'
-            }`}
-          >
-            {c}
-          </button>
-        ))}
+      <div className="flex flex-wrap gap-1 pt-0.5">
+        {(Object.keys(CONCEPT_COPY) as QuantumConceptId[]).slice(0, 6).map((c) => {
+          const active = activeConcept === c;
+          return (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setActiveConcept(c)}
+              className={`rounded-[3px] border px-2 py-0.5 font-mono text-[10px] uppercase transition-[background-color,color,border-color] duration-150 ${
+                active
+                  ? 'border-[var(--era-accent-border)] bg-[var(--era-accent-soft)] text-[var(--ink-primary)]'
+                  : 'border-[var(--hairline)] bg-[var(--surface-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              {c}
+            </button>
+          );
+        })}
       </div>
-    </section>
+    </InstrumentPanel>
   );
 }

@@ -19,6 +19,13 @@ export default function App() {
   const cancelPendingInfinityPatch = useEnigmaInfinityStore((s) => s.cancelPendingPatch);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      useQuantumStore.getState().setReducedMotion(true);
+      useEnigmaInfinityStore.getState().setReducedMotion(true);
+    }
+  }, []);
+
+  useEffect(() => {
     initFromUrlHash(window.location.hash);
 
     const onHashChange = () => {
@@ -90,7 +97,7 @@ export default function App() {
   ]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#09090b]">
+    <main className="relative h-screen w-screen overflow-hidden bg-[#090A0D]">
       <EnigmaScene />
       <Hud />
     </main>

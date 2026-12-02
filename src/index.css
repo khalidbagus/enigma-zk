@@ -1,5 +1,58 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: dark;
+
+  --bg-obsidian: #090a0d;
+  --surface-panel: rgba(17, 19, 24, 0.92);
+  --surface-panel-solid: #111318;
+  --surface-inset: #181b22;
+  --surface-elevated: #20242e;
+  --hairline: #2a2f3b;
+  --hairline-strong: #3b4252;
+
+  --ink-primary: #eceae4;
+  --ink-secondary: #a1a6b3;
+  --ink-muted: #7d8392;
+
+  --status-verified: #34d399;
+  --status-verified-soft: rgba(52, 211, 153, 0.14);
+  --status-verified-border: rgba(52, 211, 153, 0.42);
+  --status-alert: #f05252;
+  --status-alert-soft: rgba(240, 82, 82, 0.14);
+  --status-alert-border: rgba(240, 82, 82, 0.45);
+
+  /* Default era: Brass (Classic ENIGMA ZK & ENIGMA II) */
+  --era-accent: #e2a43b;
+  --era-accent-deep: #b87d1e;
+  --era-accent-ink: #090a0d;
+  --era-accent-soft: rgba(226, 164, 59, 0.14);
+  --era-accent-border: rgba(226, 164, 59, 0.42);
+
+  --radius-panel: 8px;
+  --radius-control: 4px;
+  --radius-chip: 3px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-era="enigma_q"] {
+  --era-accent: #38c6d9;
+  --era-accent-deep: #1d94a6;
+  --era-accent-ink: #090a0d;
+  --era-accent-soft: rgba(56, 198, 217, 0.14);
+  --era-accent-border: rgba(56, 198, 217, 0.42);
+}
+
+[data-era="enigma_infinity"] {
+  --era-accent: #9d7bff;
+  --era-accent-deep: #7550e5;
+  --era-accent-ink: #090a0d;
+  --era-accent-soft: rgba(157, 123, 255, 0.14);
+  --era-accent-border: rgba(157, 123, 255, 0.42);
+}
+
 @layer base {
   html,
   body,
@@ -9,26 +62,100 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #09090b;
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    caret-color: var(--era-accent);
+  }
+
+  ::selection {
+    background-color: var(--era-accent-soft);
+    color: var(--ink-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--era-accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  summary,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-/* Custom dark scrollbar for HUD panels */
+.font-mono,
+code,
+pre,
+.tabular-nums {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.instrument-chassis {
+  background-color: var(--surface-panel);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 32px rgba(0, 0, 0, 0.55);
+  overscroll-behavior: contain;
+  color: var(--ink-primary);
+}
+
+.instrument-chassis-rule {
+  border-top: 2px solid var(--era-accent);
+}
+
+.instrument-input {
+  background-color: var(--surface-inset);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  color: var(--ink-primary);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.instrument-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.instrument-input:focus {
+  outline: none;
+  border-color: var(--era-accent-border);
+}
+
+/* Custom slim dark scrollbar for HUD panels */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(24, 24, 27, 0.4);
+  background: rgba(17, 19, 24, 0.5);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.45);
-  border-radius: 9999px;
+  background: var(--hairline-strong);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.6);
+  background: var(--era-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

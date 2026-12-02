@@ -1,5 +1,6 @@
 import type { InfinityConceptId } from '../scene/infinityMeshContract';
 import { useEnigmaInfinityStore } from '../store/useEnigmaInfinityStore';
+import { InstrumentPanel, StatusLed } from './ui/InstrumentPrimitives';
 
 const CONCEPT_CARDS: Record<
   InfinityConceptId,
@@ -7,7 +8,7 @@ const CONCEPT_CARDS: Record<
 > = {
   lattice: {
     title: '3D Integer Lattice Playground',
-    badge: 'Educational Math Lab',
+    badge: 'Math Lab',
     body: 'A 5×5×3 finite grid illustrating lattice vectors p = Bn and finite-grid nearest point search. Real ML-KEM and ML-DSA operate in 256-degree polynomial module lattices, never this 3D toy grid.',
   },
   basis: {
@@ -17,7 +18,7 @@ const CONCEPT_CARDS: Record<
   },
   noise: {
     title: 'Perturbation & Noise Dial',
-    badge: 'Pedestal Control (local_Z)',
+    badge: 'local_Z Control',
     body: 'Controls a bounded educational perturbation vector e moving the query point inside the lattice chamber. Never connected to ML-KEM, ML-DSA, or AES randomness.',
   },
   polynomial: {
@@ -27,12 +28,12 @@ const CONCEPT_CARDS: Record<
   },
   matrix: {
     title: 'Toy LWE Matrix Register',
-    badge: 'TOY LWE — MODEL ONLY',
+    badge: 'TOY LWE MODEL',
     body: 'Computes b = As + e mod q with a 4×4 public matrix A, small secret s, and bounded error e. Demonstrates why small noise turns linear equations into a hard search problem at scale.',
   },
   patchbay: {
     title: 'Top-Right Lattice Patchbay',
-    badge: '3-Cable Signal Bus',
+    badge: '3-Cable Bus',
     body: 'Routes educational math operands (A–I) into processors (J–R) and monitors (S–Z). Real standardized PQC algorithms run independently without reading patchbay wiring.',
   },
   ml_kem: {
@@ -42,7 +43,7 @@ const CONCEPT_CARDS: Record<
   },
   key_capsule: {
     title: 'Shared-Key Capsule',
-    badge: 'Local Secret Availability',
+    badge: 'Local Secret',
     body: 'Indicates local shared-secret agreement and key-wrap readiness for Web Crypto HKDF-SHA-256 and AES-256-GCM. Never stores or exposes raw secret bytes in UI telemetry.',
   },
   ml_dsa: {
@@ -62,12 +63,12 @@ const CONCEPT_CARDS: Record<
   },
   rotors: {
     title: 'CNC Encoder Thumbwheels',
-    badge: 'MIT MEH01 · local_X',
+    badge: 'MIT MEH01',
     body: 'Three horizontal optical thumbwheels select Experience/Algorithm (Rotor 0), Parameter/Lesson (Rotor 1), and Operation (Rotor 2). Entropy never depends on wheel angle.',
   },
   controls: {
     title: 'Modern QWERTY & Control Deck',
-    badge: 'Cherry MX 4 mm Travel',
+    badge: 'Cherry MX 4 mm',
     body: 'Types message characters with single active violet lamp feedback and executes Run, Pause, Step, Reset, KeyGen, Send, Sign, and Verify steps.',
   },
 };
@@ -77,16 +78,14 @@ export function InfinityGuides() {
   const card = CONCEPT_CARDS[activeConcept];
 
   return (
-    <section className="rounded-2xl border border-violet-500/30 bg-zinc-950/80 p-3.5 shadow-xl backdrop-blur-xl">
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold tracking-wider text-violet-300 uppercase">
+    <InstrumentPanel as="aside" ariaLabel="Infinity concept guide" className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-[11px] font-semibold tracking-[0.06em] text-[var(--era-accent)] uppercase">
           {card.title}
         </span>
-        <span className="rounded-md border border-violet-500/30 bg-violet-500/15 px-1.5 py-0.5 font-mono text-[10px] text-violet-200">
-          {card.badge}
-        </span>
+        <StatusLed tone="active" label={card.badge} />
       </div>
-      <p className="text-xs leading-relaxed text-zinc-300">{card.body}</p>
-    </section>
+      <p className="text-[11px] leading-relaxed text-[var(--ink-primary)]">{card.body}</p>
+    </InstrumentPanel>
   );
 }

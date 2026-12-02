@@ -46,6 +46,17 @@ Instead of treating the WWII Enigma as a static museum artifact, **ENIGMA Evolut
 
 ---
 
+## Instrument Interface & Design System
+
+The workstation HUD is engineered as a **machined anodized instrument interface** documented in [`DESIGN.md`](DESIGN.md) so the 3D hardware remains the primary focus:
+
+- **Zero-Dependency Instrument Primitives (`src/components/ui/`):** Built around custom `InstrumentPanel`, `PanelSection`, `SegmentedControl`, `InstrumentButton`, `StatusLed`, and `TelemetryRow` components over matte obsidian surfaces (`#111318`) with tight concentric geometry (`8px / 4px / 3px`).
+- **Dynamic Era Identity & Signal Accents:** A single-row top rail updates its active machine badge and accent tokens per generation — **Brass** (`#E2A43B`) for Classic ZK & ENIGMA II, **Cyan** (`#38C6D9`) for ENIGMA Q, and **Violet** (`#9D7BFF`) for ENIGMA ∞.
+- **Typography & Tabular Telemetry:** Pairs `IBM Plex Sans` for instrument labels with `IBM Plex Mono` (`tabular-nums`) for rotor states, hex payloads, QBER percentages, and FIPS 203/204 byte counts.
+- **3D-First Spatial Budget:** Camera presets live in a compact bottom-center strip, dense machines (`ENIGMA II`, `ENIGMA Q`, `ENIGMA ∞`) organize secondary workflows into tabs, right-side telemetry inspectors start closed, and **`\` (Backslash)** / **Clear View** toggles all panels across all four generations. Also honors OS `prefers-reduced-motion`.
+
+---
+
 ## How Kiro Was Used (`.kiro/`)
 
 This repository includes the complete `.kiro/` workspace used to architect, steer, and verify the project across all four generations:
@@ -94,6 +105,7 @@ npm run preview        # Preview dist/ locally
 | Layer | Technologies |
 | :--- | :--- |
 | **App Framework** | React 19 (`<StrictMode>`), TypeScript 5.7 (`strict`), Vite 6, Tailwind CSS v4 |
+| **UI & Design** | Custom zero-dep primitives (`src/components/ui/`), [`DESIGN.md`](DESIGN.md) tokens, `IBM Plex Sans` & `IBM Plex Mono`, `lucide-react` |
 | **3D Engine** | Three.js `0.174`, `@react-three/fiber@9`, `@react-three/drei@10`, `@react-three/postprocessing@3`, local Draco WASM decoders (`public/draco/`) |
 | **Cryptography** | Web Crypto API (`PBKDF2-SHA256`, `HKDF-SHA-256`, `AES-256-GCM`), `@noble/post-quantum@0.7.1` (FIPS 203 ML-KEM & FIPS 204 ML-DSA), `fflate` |
 | **State & Audio** | Zustand 5 (independent per-machine stores), procedural Web Audio API synthesizer (`src/audio/foley.ts`) |
@@ -111,13 +123,14 @@ npm run preview        # Preview dist/ locally
 │   └── models/            # 4 Draco-compressed runtime GLB models (~4.0 MB total)
 ├── src/
 │   ├── audio/             # Procedural Web Audio foley synthesizer
-│   ├── components/        # Dark-glass HUD, machine switcher, control panels & inspectors
+│   ├── components/        # Machined instrument HUD, zero-dep UI primitives (ui/), panels & inspectors
 │   ├── crypto/            # Zero-Knowledge link codec, AES-256-GCM cartridges, QKD→AES bridge
 │   ├── enigma/            # Historical Enigma I/M3 cipher engine
 │   ├── pqc/               # Standardized ML-KEM / ML-DSA envelope + Educational Math Playground
 │   ├── quantum/           # Pure BB84 protocol, Bloch math, noise, Eve & Toeplitz PA engine
 │   ├── scene/             # 4 interactive R3F machine rigs, mesh contracts, Verlet cables, displays
 │   └── store/             # Isolated Zustand stores per generation
+├── DESIGN.md              # Instrument HUD tokens, era accents, typography & layout specification
 ├── LICENSE                # MIT License
 └── THIRD_PARTY_NOTICES.md # Third-party software and 3D hardware attributions
 ```
@@ -126,6 +139,7 @@ npm run preview        # Preview dist/ locally
 
 ## Documentation & Licensing
 
+- **Design System:** See [DESIGN.md](DESIGN.md) for the machined instrument HUD tokens, typography, and layout specification.
 - **Specifications & Reports:** See [`docs/`](docs/) (starting with [`docs/SPEC.md`](docs/SPEC.md) and [`docs/ENIGMA_Family_Engineering_Playbook.md`](docs/ENIGMA_Family_Engineering_Playbook.md)).
 - **License:** Released under the [MIT License](LICENSE).
 - **Third-Party Notices:** See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for cryptographic library licenses and 3D asset attributions.

@@ -265,7 +265,7 @@ export const useQuantumStore = create<QuantumStoreState>((set, get) => ({
   pendingPlugSocket: null,
 
   activeConcept: 'channel',
-  isInspectorOpen: true,
+  isInspectorOpen: false,
   reducedMotion: false,
   runToken: 0,
 

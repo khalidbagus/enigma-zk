@@ -497,7 +497,7 @@ export const useEnigmaInfinityStore = create<EnigmaInfinityState>((set, get) => 
     runToken: 1,
     events: [],
     activeConcept: 'lattice',
-    isInspectorOpen: true,
+    isInspectorOpen: false,
     reducedMotion: false,
     activePulseRouteId: null,
 

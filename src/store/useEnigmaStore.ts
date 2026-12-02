@@ -139,7 +139,7 @@ export const useEnigmaStore = create<EnigmaStoreState>((set, get) => ({
   isProcessing: false,
   telemetry: null,
 
-  cameraPreset: 'overview',
+  cameraPreset: 'classic',
   orbitControlsEnabled: true,
   isMuted: false,
   isInspectorOpen: false,
