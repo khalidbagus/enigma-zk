@@ -5,7 +5,13 @@
 
 ![ENIGMA Four-Generation Lineup](docs/renders/enigma_family_lineup.png)
 
-**Live Demo:** https://enigma-zk-2026.web.app | **Repository:** https://github.com/khalidbagus/enigma-zk
+**Live Demo:** https://enigma-zk-2026.web.app | **Demo Video:** https://youtu.be/FAUm9CdvpPs | **Repository:** https://github.com/khalidbagus/enigma-zk
+
+---
+
+## Demo Video (2:32)
+
+- **[Watch the Kiroween 2026 Walkthrough](https://youtu.be/FAUm9CdvpPs)** — Traces all four cryptographic eras live in the browser (Classic ENIGMA ZK, ENIGMA II, ENIGMA Q, and ENIGMA ∞) along with the `.kiro/` spec-driven workflow and automated verification suite (`83/83` mesh contract, `13` Vitest suites, `74` unit tests).
 
 ## Illustrated User Guide
 
